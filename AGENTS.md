@@ -20,3 +20,9 @@ Consult these guides before working on related tasks:
 - [Adding or managing content](https://docs.astro.build/en/guides/content-collections/)
 - [Adding styles or using Tailwind](https://docs.astro.build/en/guides/styling/)
 - [Supporting multiple languages](https://docs.astro.build/en/guides/internationalization/)
+
+## Redacción en español
+
+Aplica siempre la guía de redacción natural en español al escribir, reescribir, resumir, traducir o revisar cualquier texto en español del proyecto (contenido web, componentes, documentación o respuestas), cualquiera sea su extensión.
+
+@[redaccion-natural-es](.agents/skills/redaccion-natural-es/SKILL.md)

@@ -654,22 +654,28 @@ const resolvedPilotSlots = pilotSlots.map((slot) => {
 	</div>
 
 	<!-- 10.5 Video de presentación -->
-	<div class="p-5 rounded-lg border border-dashed border-neutral-300 bg-neutral-50/70">
-		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-			<div>
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-					10.5 Video de presentación (1 a 3 minutos)
-				</span>
-				<h3 class="text-sm sm:text-base font-serif font-bold text-neutral-900 mt-0.5">
-					Presentación del cuestionario piloto, metodología de cálculo y resultados
-				</h3>
-				<p class="text-xs sm:text-sm text-neutral-600 mt-1">
-					Espacio reservado para insertar el enlace del video breve donde se explica el instrumento de medición, el cálculo del índice y los hallazgos obtenidos.
-				</p>
-			</div>
-			<span class="inline-flex items-center px-3 py-1.5 rounded-md bg-white border border-neutral-200 text-xs font-medium text-neutral-500 shrink-0">
-				Enlace de video pendiente
+	<div class="p-5 rounded-lg border border-neutral-200 bg-neutral-50/70">
+		<div class="mb-4">
+			<span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+				10.5 Video de presentación
 			</span>
+			<h3 class="text-sm sm:text-base font-serif font-bold text-neutral-900 mt-0.5">
+				Presentación del cuestionario piloto, metodología de cálculo y resultados
+			</h3>
+			<p class="text-xs sm:text-sm text-neutral-600 mt-1">
+				Video breve donde se explica el instrumento de medición, el cálculo del índice y los hallazgos obtenidos.
+			</p>
+		</div>
+
+		<div class="w-full aspect-video rounded-md overflow-hidden border border-neutral-200 bg-black">
+			<iframe
+				class="w-full h-full"
+				src="https://www.youtube.com/embed/aPnNYl6Ic34"
+				title="Presentación del cuestionario piloto, metodología de cálculo y resultados"
+				loading="lazy"
+				allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+				allowfullscreen
+			></iframe>
 		</div>
 	</div>
 </section>
