@@ -253,13 +253,13 @@ const pilotSlots = [
 		id: "piloto-1",
 		filenameBase: "piloto_respuestas",
 		title: "Evidencia 1: Resumen de respuestas en Google Forms",
-		description: "Captura del panel de respuestas reales recibidas del personal de FerZur S.A.C. (cantidad de respuestas, fecha y gráficos resumen)."
+		description: "Captura del panel de respuestas del personal de FerZur S.A.C. (distribución por rol y gráficos de resumen)."
 	},
 	{
 		id: "piloto-2",
 		filenameBase: "piloto_aplicacion",
-		title: "Evidencia 2: Registro de aplicación al personal de la empresa",
-		description: "Captura de la hoja de respuestas (con marcas de tiempo y roles) o evidencia de aplicación a integrantes reales de FerZur S.A.C."
+		title: "Evidencia 2: Registro individual de respuestas",
+		description: "Captura de una respuesta individual enviada en Google Forms con el detalle de las valoraciones y la marca de tiempo."
 	}
 ];
 
@@ -288,7 +288,7 @@ const resolvedPilotSlots = pilotSlots.map((slot) => {
 			Para validar y cuantificar el diagnóstico de <strong>FerZur S.A.C.</strong>, se diseñó un cuestionario práctico basado en buenas prácticas de gestión de procesos y datos (CMMI y DMM), adaptado al lenguaje cotidiano de una empresa de venta y corte de melamina.
 		</p>
 		<p>
-			El instrumento se aplica mediante una <strong>prueba piloto</strong> a integrantes de la empresa (dueño, mostrador y taller) a través de Google Forms, con el objetivo de medir su percepción real sobre el funcionamiento diario del negocio y calcular el índice de madurez consolidado.
+			El instrumento se aplica mediante una <strong>prueba piloto</strong> a integrantes de la empresa (dueño, mostrador, taller y almacén) a través de Google Forms, con el objetivo de medir su percepción sobre el funcionamiento diario del negocio y calcular el índice de madurez consolidado.
 		</p>
 	</div>
 
@@ -376,7 +376,7 @@ const resolvedPilotSlots = pilotSlots.map((slot) => {
 			10.2 Cómo se calcula el índice cuando responden varias personas
 		</h3>
 		<p class="text-sm sm:text-base text-neutral-700 leading-relaxed mb-4">
-			En una evaluación real, el cuestionario no lo responde una sola persona: participan distintos perfiles de la empresa (por ejemplo, <strong>dueño/caja</strong>, <strong>mostrador</strong> y <strong>operario de taller</strong>). Para consolidar varias respuestas sin perder información ni sesgar el resultado, se aplica el siguiente método en cuatro pasos:
+			Cuando el cuestionario es respondido por varias personas de distintos perfiles de la empresa (por ejemplo, <strong>dueño/caja</strong>, <strong>mostrador</strong>, <strong>taller</strong> y <strong>almacén</strong>), se aplica el siguiente método en cuatro pasos para consolidar las respuestas sin sesgar el resultado:
 		</p>
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
@@ -451,10 +451,10 @@ const resolvedPilotSlots = pilotSlots.map((slot) => {
 	<!-- 10.3 Evidencia de la prueba piloto -->
 	<div class="mb-10">
 		<h3 class="text-base sm:text-lg font-serif font-bold text-neutral-900 mb-3">
-			10.3 Evidencia de la prueba piloto (respuestas reales)
+			10.3 Evidencia de la prueba piloto
 		</h3>
 		<p class="text-sm sm:text-base text-neutral-700 leading-relaxed mb-4">
-			El cuestionario fue respondido por <strong>4 integrantes de FerZur S.A.C.</strong> representando cada área del negocio (25 % Dueño/Caja, 25 % Mostrador/Ventas, 25 % Taller/Corte y enchapado, y 25 % Almacén/Despacho). Las siguientes capturas de Google Forms acreditan las respuestas obtenidas:
+			El cuestionario fue respondido por <strong>4 integrantes de FerZur S.A.C.</strong> representando cada área del negocio (25 % Dueño/Caja, 25 % Mostrador/Ventas, 25 % Taller/Corte y enchapado, y 25 % Almacén/Despacho). A continuación se muestran las capturas de las respuestas obtenidas en Google Forms:
 		</p>
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
