@@ -1,0 +1,675 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+
+interface Pregunta {
+	num: number;
+	texto: string;
+}
+
+interface DimensionCuestionario {
+	id: number;
+	nombre: string;
+	preguntas: Pregunta[];
+}
+
+const escalaLikert = [
+	{ valor: 1, etiqueta: "Nunca", detalle: "No se hace o no existe en la empresa." },
+	{ valor: 2, etiqueta: "Casi nunca", detalle: "Solo ocurre de forma aislada o ante una urgencia." },
+	{ valor: 3, etiqueta: "A veces", detalle: "Se hace de manera informal o depende de quién atienda." },
+	{ valor: 4, etiqueta: "Casi siempre", detalle: "Se sigue un orden claro, aunque con pocos registros." },
+	{ valor: 5, etiqueta: "Siempre", detalle: "Se cumple de forma constante, registrada y controlada." }
+];
+
+const dimensionesCuestionario: DimensionCuestionario[] = [
+	{
+		id: 1,
+		nombre: "Estrategia y liderazgo",
+		preguntas: [
+			{
+				num: 1,
+				texto: "¿La empresa cuenta con un plan claro para mejorar con tecnología (equipos, programas o nuevas formas de trabajo) durante el año?"
+			},
+			{
+				num: 2,
+				texto: "¿Se destina un presupuesto o dinero separado para mantener, renovar o mejorar las computadoras y programas del negocio?"
+			},
+			{
+				num: 3,
+				texto: "¿Existen reglas claras y conocidas por todos sobre cómo usar la computadora, el celular del negocio y los programas en el día a día?"
+			}
+		]
+	},
+	{
+		id: 2,
+		nombre: "Procesos y operaciones",
+		preguntas: [
+			{
+				num: 4,
+				texto: "¿Todos los pedidos siguen siempre los mismos pasos desde que el cliente trae sus medidas hasta que recoge sus piezas?"
+			},
+			{
+				num: 5,
+				texto: "¿Cuando un cliente cambia una medida después de pagar, el taller se entera de forma ordenada y sin riesgo de cortar con la hoja anterior?"
+			},
+			{
+				num: 6,
+				texto: "¿Cuando se vende un pedido, el consumo de tableros y tapacantos se descuenta del almacén sin depender de avisos de palabra?"
+			}
+		]
+	},
+	{
+		id: 3,
+		nombre: "Tecnología e infraestructura",
+		preguntas: [
+			{
+				num: 7,
+				texto: "¿Los programas que usa la empresa (como el optimizador de cortes y el registro de pedidos) se conectan entre sí para evitar volver a escribir los mismos datos?"
+			},
+			{
+				num: 8,
+				texto: "¿El taller y el almacén cuentan con acceso a una computadora, tablet o pantalla para consultar pedidos y stock sin depender solo de hojas impresas?"
+			},
+			{
+				num: 9,
+				texto: "¿Se guardan copias de seguridad periódicas de la información de pedidos y clientes fuera de la computadora principal (en la nube o en otro disco)?"
+			}
+		]
+	},
+	{
+		id: 4,
+		nombre: "Personas y cultura",
+		preguntas: [
+			{
+				num: 10,
+				texto: "¿El negocio puede seguir atendiendo y cortando con normalidad si falta el dueño o el operario con más experiencia?"
+			},
+			{
+				num: 11,
+				texto: "¿El personal recibe capacitación o guías sencillas para usar mejor las herramientas digitales y trabajar de forma ordenada?"
+			},
+			{
+				num: 12,
+				texto: "¿El equipo cuenta con manuales, carteles o instrucciones escritas para resolver dudas sin depender solo de la memoria?"
+			}
+		]
+	},
+	{
+		id: 5,
+		nombre: "Datos y analítica",
+		preguntas: [
+			{
+				num: 13,
+				texto: "¿Los tableros, colores, espesores y retazos útiles están identificados con códigos o etiquetas claras para encontrarlos rápido?"
+			},
+			{
+				num: 14,
+				texto: "¿Se registran las piezas dañadas, los cortes repetidos y las mermas para saber cuánto material se pierde cada mes?"
+			},
+			{
+				num: 15,
+				texto: "¿La empresa revisa reportes o números (como tiempos de entrega, stock disponible o materiales más vendidos) antes de decidir qué comprar?"
+			}
+		]
+	},
+	{
+		id: 6,
+		nombre: "Experiencia y servicios",
+		preguntas: [
+			{
+				num: 16,
+				texto: "¿El cliente recibe una cotización clara y con el mismo formato (por tienda o WhatsApp) antes de realizar el pago?"
+			},
+			{
+				num: 17,
+				texto: "¿Los pagos en efectivo, Yape, Plin o transferencia quedan registrados y vinculados al pedido con un comprobante fácil de revisar?"
+			},
+			{
+				num: 18,
+				texto: "¿El cliente puede saber en qué estado está su pedido y recibe sus paquetes rotulados con una constancia de entrega?"
+			}
+		]
+	}
+];
+
+const rangosMadurez = [
+	{ rango: "1.00 – 1.79", nivel: "Nivel 1", nombre: "Inicial", interpretacion: "Trabajo reactivo, informal y dependiente de personas clave." },
+	{ rango: "1.80 – 2.59", nivel: "Nivel 2", nombre: "Gestionado", interpretacion: "Procesos básicos ordenados y registrados, aunque aún con controles manuales." },
+	{ rango: "2.60 – 3.39", nivel: "Nivel 3", nombre: "Definido", interpretacion: "Procedimientos estandarizados, documentados y conocidos por todo el equipo." },
+	{ rango: "3.40 – 4.19", nivel: "Nivel 4", nombre: "Cuantitativamente gestionado", interpretacion: "Operación controlada mediante indicadores confiables y datos integrados." },
+	{ rango: "4.20 – 5.00", nivel: "Nivel 5", nombre: "Optimizado", interpretacion: "Mejora continua basada en analítica, automatización y prevención de fallos." }
+];
+
+const recomendaciones = [
+	{
+		dimension: "1. Estrategia y liderazgo",
+		prioridad: "Media",
+		accion: "Definir un plan sencillo de mejoras digitales a 6 meses con un presupuesto básico anual y reglas claras de uso de equipos y cobros."
+	},
+	{
+		dimension: "2. Procesos y operaciones",
+		prioridad: "Alta",
+		accion: "Implementar órdenes de producción numeradas con control de versiones (v1, v2) y vincular cada venta al descuento automático de tableros y tapacantos."
+	},
+	{
+		dimension: "3. Tecnología e infraestructura",
+		prioridad: "Alta",
+		accion: "Activar copias de seguridad automáticas diarias en la nube y habilitar una pantalla o tablet compartida en taller y almacén conectada a la base de datos."
+	},
+	{
+		dimension: "4. Personas y cultura",
+		prioridad: "Media",
+		accion: "Crear guías visuales breves (de una hoja) por puesto para recepción, corte y despacho, reduciendo la dependencia de una sola persona."
+	},
+	{
+		dimension: "5. Datos y analítica",
+		prioridad: "Alta",
+		accion: "Codificar tableros y retazos útiles, registrar mermas con motivo y generar un reporte semanal de stock mínimo y tiempos de entrega."
+	},
+	{
+		dimension: "6. Experiencia y servicios",
+		prioridad: "Alta",
+		accion: "Estandarizar la cotización previa por WhatsApp/tienda, vincular el comprobante de pago al pedido, rotular paquetes y usar un acta breve de entrega."
+	}
+];
+
+const formPublicUrl = "https://docs.google.com/forms/d/e/1FAIpQLSd8AOaof3XLP_gy-q55U4lym61rZnN40P9fNAHfwQeBb3tXSg/viewform?usp=header";
+
+interface FilaRespuesta {
+	num: number;
+	dimId: number;
+	dueno: number;
+	mostrador: number;
+	taller: number;
+	almacen: number;
+}
+
+const respuestasPiloto: FilaRespuesta[] = [
+	// Dimensión 1: Estrategia y liderazgo
+	{ num: 1, dimId: 1, dueno: 2, mostrador: 1, taller: 1, almacen: 1 },
+	{ num: 2, dimId: 1, dueno: 2, mostrador: 1, taller: 1, almacen: 1 },
+	{ num: 3, dimId: 1, dueno: 2, mostrador: 2, taller: 1, almacen: 1 },
+	// Dimensión 2: Procesos y operaciones
+	{ num: 4, dimId: 2, dueno: 2, mostrador: 2, taller: 2, almacen: 1 },
+	{ num: 5, dimId: 2, dueno: 2, mostrador: 2, taller: 1, almacen: 1 },
+	{ num: 6, dimId: 2, dueno: 1, mostrador: 1, taller: 1, almacen: 1 },
+	// Dimensión 3: Tecnología e infraestructura
+	{ num: 7, dimId: 3, dueno: 1, mostrador: 1, taller: 1, almacen: 1 },
+	{ num: 8, dimId: 3, dueno: 1, mostrador: 1, taller: 1, almacen: 1 },
+	{ num: 9, dimId: 3, dueno: 1, mostrador: 1, taller: 1, almacen: 1 },
+	// Dimensión 4: Personas y cultura
+	{ num: 10, dimId: 4, dueno: 1, mostrador: 2, taller: 1, almacen: 1 },
+	{ num: 11, dimId: 4, dueno: 1, mostrador: 2, taller: 1, almacen: 1 },
+	{ num: 12, dimId: 4, dueno: 1, mostrador: 1, taller: 1, almacen: 1 },
+	// Dimensión 5: Datos y analítica
+	{ num: 13, dimId: 5, dueno: 2, mostrador: 1, taller: 1, almacen: 1 },
+	{ num: 14, dimId: 5, dueno: 1, mostrador: 1, taller: 1, almacen: 1 },
+	{ num: 15, dimId: 5, dueno: 2, mostrador: 1, taller: 1, almacen: 1 },
+	// Dimensión 6: Experiencia y servicios
+	{ num: 16, dimId: 6, dueno: 2, mostrador: 3, taller: 1, almacen: 2 },
+	{ num: 17, dimId: 6, dueno: 3, mostrador: 2, taller: 1, almacen: 1 },
+	{ num: 18, dimId: 6, dueno: 2, mostrador: 2, taller: 1, almacen: 1 }
+];
+
+const getNivelLabel = (puntaje: number) => {
+	if (puntaje < 1.8) return "Nivel 1 — Inicial";
+	if (puntaje < 2.6) return "Nivel 2 — Gestionado";
+	if (puntaje < 3.4) return "Nivel 3 — Definido";
+	if (puntaje < 4.2) return "Nivel 4 — Cuantitativamente gestionado";
+	return "Nivel 5 — Optimizado";
+};
+
+const detallePreguntas = respuestasPiloto.map((r) => {
+	const vals = [r.dueno, r.mostrador, r.taller, r.almacen];
+	const promedio = vals.reduce((a, b) => a + b, 0) / vals.length;
+	const rango = Math.max(...vals) - Math.min(...vals);
+	return { ...r, promedio, rango };
+});
+
+const resultadosPorDimension = dimensionesCuestionario.map((dim) => {
+	const filas = detallePreguntas.filter((f) => f.dimId === dim.id);
+	const promedio = filas.reduce((a, b) => a + b.promedio, 0) / filas.length;
+	const maxDispersion = Math.max(...filas.map((f) => f.rango));
+	return {
+		id: dim.id,
+		nombre: dim.nombre,
+		rangoPreguntas: `P${dim.preguntas[0].num}–P${dim.preguntas[dim.preguntas.length - 1].num}`,
+		promedio,
+		maxDispersion,
+		nivel: getNivelLabel(promedio)
+	};
+});
+
+const indiceGlobal =
+	resultadosPorDimension.reduce((a, b) => a + b.promedio, 0) / resultadosPorDimension.length;
+const nivelGlobal = getNivelLabel(indiceGlobal);
+
+// Detección automática de capturas de evidencia del piloto en public/evidencias/
+const evidenciasDir = path.join(process.cwd(), 'public', 'evidencias');
+const supportedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+
+const pilotSlots = [
+	{
+		id: "piloto-1",
+		filenameBase: "piloto_respuestas",
+		title: "Evidencia 1: Resumen de respuestas en Google Forms",
+		description: "Captura del panel de respuestas reales recibidas del personal de FerZur S.A.C. (cantidad de respuestas, fecha y gráficos resumen)."
+	},
+	{
+		id: "piloto-2",
+		filenameBase: "piloto_aplicacion",
+		title: "Evidencia 2: Registro de aplicación al personal de la empresa",
+		description: "Captura de la hoja de respuestas (con marcas de tiempo y roles) o evidencia de aplicación a integrantes reales de FerZur S.A.C."
+	}
+];
+
+const resolvedPilotSlots = pilotSlots.map((slot) => {
+	let foundUrl: string | null = null;
+	if (fs.existsSync(evidenciasDir)) {
+		for (const ext of supportedExts) {
+			const candidate = path.join(evidenciasDir, `${slot.filenameBase}${ext}`);
+			if (fs.existsSync(candidate)) {
+				foundUrl = `/evidencias/${slot.filenameBase}${ext}`;
+				break;
+			}
+		}
+	}
+	return { ...slot, fileUrl: foundUrl };
+});
+---
+
+<section id="sec-ec4-piloto" class="my-12 scroll-mt-16">
+	<h2 class="text-xl sm:text-2xl font-serif font-bold text-neutral-900 mb-4 pb-2 border-b border-neutral-200">
+		10. Cuestionario de madurez, prueba piloto y resultados
+	</h2>
+
+	<div class="space-y-4 text-neutral-700 leading-relaxed text-sm sm:text-base mb-8">
+		<p>
+			Para validar y cuantificar el diagnóstico de <strong>FerZur S.A.C.</strong>, se diseñó un cuestionario práctico basado en buenas prácticas de gestión de procesos y datos (CMMI y DMM), adaptado al lenguaje cotidiano de una empresa de venta y corte de melamina.
+		</p>
+		<p>
+			El instrumento se aplica mediante una <strong>prueba piloto</strong> a integrantes de la empresa (dueño, mostrador y taller) a través de Google Forms, con el objetivo de medir su percepción real sobre el funcionamiento diario del negocio y calcular el índice de madurez consolidado.
+		</p>
+	</div>
+
+	<!-- 10.1 El cuestionario -->
+	<div class="mb-10">
+		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+			<h3 class="text-base sm:text-lg font-serif font-bold text-neutral-900">
+				10.1 Cuestionario piloto adaptado a FerZur S.A.C. (18 preguntas)
+			</h3>
+			<span class="inline-flex items-center self-start sm:self-auto px-2.5 py-0.5 rounded-full bg-neutral-100 border border-neutral-200 text-[11px] font-medium text-neutral-600">
+				6 dimensiones · 3 preguntas por dimensión
+			</span>
+		</div>
+
+		<p class="text-sm sm:text-base text-neutral-700 leading-relaxed mb-4">
+			Las preguntas fueron redactadas con términos claros y sin tecnicismos innecesarios para que cualquier trabajador de tienda, almacén o taller pueda responder con facilidad. Cada afirmación se responde en una <strong>escala del 1 al 5</strong>:
+		</p>
+
+		<!-- Escala de valoración -->
+		<div class="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-6">
+			{escalaLikert.map((item) => (
+				<div class="p-3 rounded-lg border border-neutral-200 bg-neutral-50/70">
+					<div class="flex items-center gap-1.5 mb-1">
+						<span class="w-5 h-5 rounded-full bg-neutral-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+							{item.valor}
+						</span>
+						<span class="text-xs font-bold text-neutral-900">{item.etiqueta}</span>
+					</div>
+					<p class="text-[11px] text-neutral-600 leading-snug">{item.detalle}</p>
+				</div>
+			))}
+		</div>
+
+		<!-- Listado de preguntas por dimensión -->
+		<div class="space-y-4">
+			{dimensionesCuestionario.map((dim) => (
+				<div class="rounded-lg border border-neutral-200 bg-white overflow-hidden">
+					<div class="px-4 py-2.5 bg-neutral-100/80 border-b border-neutral-200 flex items-center justify-between">
+						<h4 class="text-xs sm:text-sm font-bold text-neutral-900">
+							Dimensión {dim.id}: {dim.nombre}
+						</h4>
+						<span class="text-[11px] font-mono text-neutral-500">
+							P{dim.preguntas[0].num} – P{dim.preguntas[dim.preguntas.length - 1].num}
+						</span>
+					</div>
+					<ul class="divide-y divide-neutral-100">
+						{dim.preguntas.map((p) => (
+							<li class="px-4 py-3 flex items-start gap-3 text-xs sm:text-sm text-neutral-700 leading-relaxed">
+								<span class="font-mono text-xs font-semibold text-neutral-500 bg-neutral-100 px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+									P{String(p.num).padStart(2, '0')}
+								</span>
+								<span>{p.texto}</span>
+							</li>
+						))}
+					</ul>
+				</div>
+			))}
+		</div>
+
+		<!-- Enlace al formulario en Google Forms -->
+		<div class="mt-4 p-4 rounded-lg border border-neutral-200 bg-neutral-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+			<div>
+				<p class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-0.5">
+					Formulario piloto (Google Forms)
+				</p>
+				<p class="text-xs sm:text-sm text-neutral-700">
+					Cuestionario aplicado a los 4 roles operativos y administrativos de FerZur S.A.C.
+				</p>
+			</div>
+			<a
+				href={formPublicUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 transition-colors text-xs font-medium shrink-0"
+			>
+				<span>Abrir cuestionario en Google Forms</span>
+				<span aria-hidden="true">↗</span>
+			</a>
+		</div>
+	</div>
+
+	<!-- 10.2 Metodología de cálculo con múltiples encuestados -->
+	<div class="mb-10">
+		<h3 class="text-base sm:text-lg font-serif font-bold text-neutral-900 mb-3">
+			10.2 Cómo se calcula el índice cuando responden varias personas
+		</h3>
+		<p class="text-sm sm:text-base text-neutral-700 leading-relaxed mb-4">
+			En una evaluación real, el cuestionario no lo responde una sola persona: participan distintos perfiles de la empresa (por ejemplo, <strong>dueño/caja</strong>, <strong>mostrador</strong> y <strong>operario de taller</strong>). Para consolidar varias respuestas sin perder información ni sesgar el resultado, se aplica el siguiente método en cuatro pasos:
+		</p>
+
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+			<div class="p-4 rounded-lg border border-neutral-200 bg-white">
+				<div class="text-xs font-mono font-semibold text-neutral-500 mb-1">Paso 1 · Consolidación por pregunta</div>
+				<h4 class="text-sm font-bold text-neutral-900 mb-1.5">Promedio simple entre encuestados</h4>
+				<p class="text-xs sm:text-sm text-neutral-700 leading-relaxed">
+					Para cada pregunta <em>i</em>, se promedian las respuestas de las <em>n</em> personas evaluadas:
+					<code class="block mt-2 px-2.5 py-1.5 rounded bg-neutral-50 border border-neutral-200 text-xs font-mono text-neutral-800">
+						x̄ᵢ = (xᵢ₁ + xᵢ₂ + ... + xᵢₙ) / n
+					</code>
+				</p>
+			</div>
+
+			<div class="p-4 rounded-lg border border-neutral-200 bg-white">
+				<div class="text-xs font-mono font-semibold text-neutral-500 mb-1">Paso 2 · Control de discrepancias</div>
+				<h4 class="text-sm font-bold text-neutral-900 mb-1.5">Revisión de dispersión entre roles</h4>
+				<p class="text-xs sm:text-sm text-neutral-700 leading-relaxed">
+					Se revisa la diferencia entre el puntaje más alto y el más bajo (rango) y la desviación estándar por pregunta. Si hay una diferencia mayor a <strong>1.0 punto</strong> entre áreas (p. ej., mostrador vs. taller), se reporta como brecha de percepción y se valida con la mediana y la observación en campo.
+				</p>
+			</div>
+
+			<div class="p-4 rounded-lg border border-neutral-200 bg-white">
+				<div class="text-xs font-mono font-semibold text-neutral-500 mb-1">Paso 3 · Puntaje por dimensión</div>
+				<h4 class="text-sm font-bold text-neutral-900 mb-1.5">Promedio de las 3 preguntas</h4>
+				<p class="text-xs sm:text-sm text-neutral-700 leading-relaxed">
+					El puntaje de cada dimensión <em>Dₖ</em> se obtiene promediando el resultado consolidado de sus 3 preguntas. Así todas las preguntas aportan el mismo peso dentro de su dimensión.
+				</p>
+			</div>
+
+			<div class="p-4 rounded-lg border border-neutral-200 bg-white">
+				<div class="text-xs font-mono font-semibold text-neutral-500 mb-1">Paso 4 · Índice global</div>
+				<h4 class="text-sm font-bold text-neutral-900 mb-1.5">Promedio de las 6 dimensiones</h4>
+				<p class="text-xs sm:text-sm text-neutral-700 leading-relaxed">
+					El <strong>Índice Global de Madurez</strong> es el promedio de las 6 dimensiones:
+					<code class="block mt-2 px-2.5 py-1.5 rounded bg-neutral-50 border border-neutral-200 text-xs font-mono text-neutral-800">
+						I_global = (D₁ + D₂ + D₃ + D₄ + D₅ + D₆) / 6
+					</code>
+				</p>
+			</div>
+		</div>
+
+		<div class="p-4 rounded-lg bg-neutral-50 border border-neutral-200 text-xs sm:text-sm text-neutral-700 leading-relaxed mb-6">
+			<strong>¿Por qué promedio equiponderado y no por volumen de personas en un área?</strong> Si respondieran, por ejemplo, 3 operarios y 1 dueño, promediar primero por rol (o verificar la dispersión por rol) evita que un grupo más numeroso opaque la visión de otra área. En una pyme pequeña como FerZur S.A.C. (3 a 5 personas encuestadas), usar el promedio simple acompañado del análisis de dispersión permite obtener un índice claro y transparente.
+		</div>
+
+		<!-- Tabla de rangos -->
+		<div class="overflow-x-auto rounded border border-neutral-200 bg-white">
+			<table class="w-full text-left text-xs sm:text-sm border-collapse">
+				<thead>
+					<tr class="bg-neutral-100 border-b border-neutral-200 text-neutral-800">
+						<th class="py-2.5 px-3 font-bold whitespace-nowrap">Rango de puntaje</th>
+						<th class="py-2.5 px-3 font-bold whitespace-nowrap">Nivel</th>
+						<th class="py-2.5 px-3 font-bold whitespace-nowrap">Denominación</th>
+						<th class="py-2.5 px-3 font-bold">Interpretación</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-neutral-100 text-neutral-700">
+					{rangosMadurez.map((r) => (
+						<tr>
+							<td class="py-2.5 px-3 font-mono font-medium text-neutral-900 whitespace-nowrap">{r.rango}</td>
+							<td class="py-2.5 px-3 font-semibold text-neutral-800 whitespace-nowrap">{r.nivel}</td>
+							<td class="py-2.5 px-3 whitespace-nowrap">{r.nombre}</td>
+							<td class="py-2.5 px-3">{r.interpretacion}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	<!-- 10.3 Evidencia de la prueba piloto -->
+	<div class="mb-10">
+		<h3 class="text-base sm:text-lg font-serif font-bold text-neutral-900 mb-3">
+			10.3 Evidencia de la prueba piloto (respuestas reales)
+		</h3>
+		<p class="text-sm sm:text-base text-neutral-700 leading-relaxed mb-4">
+			El cuestionario fue respondido por <strong>4 integrantes de FerZur S.A.C.</strong> representando cada área del negocio (25 % Dueño/Caja, 25 % Mostrador/Ventas, 25 % Taller/Corte y enchapado, y 25 % Almacén/Despacho). Las siguientes capturas de Google Forms acreditan las respuestas obtenidas:
+		</p>
+
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+			{resolvedPilotSlots.map((slot) => (
+				<div class="rounded-lg border border-neutral-200 bg-white overflow-hidden flex flex-col justify-between shadow-xs">
+					{slot.fileUrl ? (
+						<div>
+							<div class="relative bg-white overflow-hidden border-b border-neutral-100 p-2">
+								<img
+									src={slot.fileUrl}
+									alt={slot.title}
+									class="w-full h-64 object-contain object-top rounded"
+									loading="lazy"
+								/>
+								<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-medium shadow">
+									✓ Evidencia de piloto
+								</span>
+							</div>
+							<div class="p-4">
+								<h4 class="text-sm font-bold text-neutral-900 mb-1">{slot.title}</h4>
+								<p class="text-xs text-neutral-600 leading-relaxed">{slot.description}</p>
+							</div>
+						</div>
+					) : (
+						<div>
+							<div class="aspect-video bg-neutral-50/80 border-b border-dashed border-neutral-200 flex flex-col items-center justify-center p-6 text-center text-neutral-400">
+								<div class="w-11 h-11 rounded-full bg-neutral-100 flex items-center justify-center mb-2 text-neutral-400">
+									<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+									</svg>
+								</div>
+								<span class="text-xs font-medium text-neutral-600 mb-0.5">Captura pendiente de anexar</span>
+								<span class="text-[11px] text-neutral-400 font-mono">
+									public/evidencias/{slot.filenameBase}.png
+								</span>
+							</div>
+							<div class="p-4">
+								<h4 class="text-sm font-bold text-neutral-900 mb-1">{slot.title}</h4>
+								<p class="text-xs text-neutral-600 leading-relaxed">{slot.description}</p>
+							</div>
+						</div>
+					)}
+				</div>
+			))}
+		</div>
+	</div>
+
+	<!-- 10.4 Resultados del piloto y recomendaciones -->
+	<div class="mb-10">
+		<h3 class="text-base sm:text-lg font-serif font-bold text-neutral-900 mb-3">
+			10.4 Resultados del piloto y recomendaciones de mejora
+		</h3>
+		<p class="text-sm sm:text-base text-neutral-700 leading-relaxed mb-4">
+			A partir de las <strong>4 respuestas recolectadas</strong> en el piloto, se calcularon el promedio por pregunta, la dispersión entre roles (rango máximo − mínimo), el puntaje por dimensión y el índice global de madurez de <strong>FerZur S.A.C.</strong>:
+		</p>
+
+		<!-- Resumen de indicadores clave -->
+		<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+			<div class="p-4 rounded-lg border border-neutral-200 bg-white">
+				<div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Participantes</div>
+				<div class="text-xl font-serif font-bold text-neutral-900 mt-1">4 roles</div>
+				<div class="text-xs text-neutral-500 mt-0.5">Dueño, Mostrador, Taller y Almacén</div>
+			</div>
+			<div class="p-4 rounded-lg border border-neutral-200 bg-white">
+				<div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Índice global piloto</div>
+				<div class="text-xl font-serif font-bold text-neutral-900 mt-1">{indiceGlobal.toFixed(2)} / 5.00</div>
+				<div class="text-xs text-neutral-500 mt-0.5">Promedio de las 6 dimensiones</div>
+			</div>
+			<div class="p-4 rounded-lg border border-amber-200 bg-amber-50/70">
+				<div class="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Nivel obtenido</div>
+				<div class="text-xl font-serif font-bold text-amber-950 mt-1">{nivelGlobal}</div>
+				<div class="text-xs text-amber-800 mt-0.5">Confirma el diagnóstico previo</div>
+			</div>
+		</div>
+
+		<div class="overflow-x-auto rounded border border-neutral-200 bg-white mb-5">
+			<table class="w-full text-left text-xs sm:text-sm border-collapse">
+				<thead>
+					<tr class="bg-neutral-100 border-b border-neutral-200 text-neutral-800">
+						<th class="py-2.5 px-3 font-bold">Dimensión</th>
+						<th class="py-2.5 px-3 font-bold text-center whitespace-nowrap">Preguntas</th>
+						<th class="py-2.5 px-3 font-bold text-center whitespace-nowrap">Promedio piloto</th>
+						<th class="py-2.5 px-3 font-bold text-center whitespace-nowrap">Dispersión máx.</th>
+						<th class="py-2.5 px-3 font-bold whitespace-nowrap">Nivel obtenido</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-neutral-100 text-neutral-700">
+					{resultadosPorDimension.map((dim) => (
+						<tr>
+							<td class="py-2.5 px-3 font-medium text-neutral-900">{dim.id}. {dim.nombre}</td>
+							<td class="py-2.5 px-3 text-center font-mono text-neutral-500">{dim.rangoPreguntas}</td>
+							<td class="py-2.5 px-3 text-center font-mono font-semibold text-neutral-900">{dim.promedio.toFixed(2)}</td>
+							<td class="py-2.5 px-3 text-center font-mono text-neutral-700">
+								{dim.maxDispersion > 1 ? (
+									<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+										{dim.maxDispersion} (brecha)
+									</span>
+								) : (
+									dim.maxDispersion
+								)}
+							</td>
+							<td class="py-2.5 px-3 font-medium text-neutral-800 whitespace-nowrap">{dim.nivel}</td>
+						</tr>
+					))}
+				</tbody>
+				<tfoot>
+					<tr class="bg-neutral-50 border-t border-neutral-200 font-semibold text-neutral-900">
+						<td class="py-2.5 px-3" colspan="2">Índice global del piloto (promedio de 6 dimensiones)</td>
+						<td class="py-2.5 px-3 text-center font-mono">{indiceGlobal.toFixed(2)} / 5.00</td>
+						<td class="py-2.5 px-3 text-center font-mono text-neutral-500">—</td>
+						<td class="py-2.5 px-3 whitespace-nowrap">{nivelGlobal}</td>
+					</tr>
+				</tfoot>
+			</table>
+		</div>
+
+		<!-- Hallazgos clave -->
+		<div class="p-4 rounded-lg bg-neutral-50 border border-neutral-200 text-xs sm:text-sm text-neutral-700 leading-relaxed mb-5 space-y-2">
+			<p class="font-semibold text-neutral-900">Hallazgos principales del piloto:</p>
+			<ul class="list-disc pl-5 space-y-1">
+				<li><strong>Acuerdo total en Tecnología e infraestructura (1.00):</strong> los 4 roles marcaron <code>1</code> en P07, P08 y P09 (programas desconectados, sin equipo de consulta en taller/almacén y sin copias de seguridad).</li>
+				<li><strong>Brecha de percepción en Experiencia y servicios (dispersión = 2):</strong> en cotización (P16) y control de pagos (P17), Dueño y Mostrador puntuaron <code>2–3</code> por el uso cotidiano de WhatsApp, CutList y Yape/Plin, mientras Taller y Almacén puntuaron <code>1</code> al no tener visibilidad ni trazabilidad del pedido.</li>
+				<li><strong>Nivel general confirmado:</strong> el índice global de <strong>{indiceGlobal.toFixed(2)} / 5.00</strong> ubica a FerZur S.A.C. en <strong>{nivelGlobal}</strong> en las seis dimensiones, validando las prioridades del modelo To-Be.</li>
+			</ul>
+		</div>
+
+		<!-- Detalle desplegable por pregunta y rol -->
+		<details class="mb-6 rounded-lg border border-neutral-200 bg-white overflow-hidden">
+			<summary class="px-4 py-3 bg-neutral-50 hover:bg-neutral-100/80 cursor-pointer text-xs sm:text-sm font-semibold text-neutral-800 select-none">
+				Ver matriz completa de respuestas por pregunta y rol (18 preguntas × 4 encuestados)
+			</summary>
+			<div class="overflow-x-auto border-t border-neutral-200">
+				<table class="w-full text-left text-xs border-collapse">
+					<thead>
+						<tr class="bg-neutral-100 border-b border-neutral-200 text-neutral-800">
+							<th class="py-2 px-3 font-bold">Preg.</th>
+							<th class="py-2 px-2 font-bold text-center">Dueño / Caja</th>
+							<th class="py-2 px-2 font-bold text-center">Mostrador</th>
+							<th class="py-2 px-2 font-bold text-center">Taller</th>
+							<th class="py-2 px-2 font-bold text-center">Almacén</th>
+							<th class="py-2 px-2 font-bold text-center">Promedio</th>
+							<th class="py-2 px-2 font-bold text-center">Rango</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-neutral-100 text-neutral-700 font-mono">
+						{detallePreguntas.map((row) => (
+							<tr>
+								<td class="py-1.5 px-3 font-semibold text-neutral-900">P{String(row.num).padStart(2, '0')}</td>
+								<td class="py-1.5 px-2 text-center">{row.dueno}</td>
+								<td class="py-1.5 px-2 text-center">{row.mostrador}</td>
+								<td class="py-1.5 px-2 text-center">{row.taller}</td>
+								<td class="py-1.5 px-2 text-center">{row.almacen}</td>
+								<td class="py-1.5 px-2 text-center font-semibold text-neutral-900">{row.promedio.toFixed(2)}</td>
+								<td class={`py-1.5 px-2 text-center ${row.rango > 1 ? 'text-amber-800 font-bold' : 'text-neutral-500'}`}>
+									{row.rango}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</details>
+
+		<h4 class="text-sm sm:text-base font-serif font-bold text-neutral-900 mb-3">
+			Plan de recomendaciones de mejora para FerZur S.A.C.
+		</h4>
+		<div class="overflow-x-auto rounded border border-neutral-200 bg-white">
+			<table class="w-full text-left text-xs sm:text-sm border-collapse">
+				<thead>
+					<tr class="bg-neutral-100 border-b border-neutral-200 text-neutral-800">
+						<th class="py-2.5 px-3 font-bold whitespace-nowrap">Dimensión</th>
+						<th class="py-2.5 px-3 font-bold text-center whitespace-nowrap">Prioridad</th>
+						<th class="py-2.5 px-3 font-bold">Acción recomendada</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-neutral-100 text-neutral-700">
+					{recomendaciones.map((rec) => (
+						<tr>
+							<td class="py-2.5 px-3 font-medium text-neutral-900 whitespace-nowrap">{rec.dimension}</td>
+							<td class="py-2.5 px-3 text-center">
+								<span
+									class={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
+										rec.prioridad === 'Alta'
+											? 'bg-amber-50 text-amber-800 border border-amber-200'
+											: 'bg-neutral-100 text-neutral-700 border border-neutral-200'
+									}`}
+								>
+									{rec.prioridad}
+								</span>
+							</td>
+							<td class="py-2.5 px-3">{rec.accion}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	<!-- 10.5 Video de presentación -->
+	<div class="p-5 rounded-lg border border-dashed border-neutral-300 bg-neutral-50/70">
+		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+			<div>
+				<span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+					10.5 Video de presentación (1 a 3 minutos)
+				</span>
+				<h3 class="text-sm sm:text-base font-serif font-bold text-neutral-900 mt-0.5">
+					Presentación del cuestionario piloto, metodología de cálculo y resultados
+				</h3>
+				<p class="text-xs sm:text-sm text-neutral-600 mt-1">
+					Espacio reservado para insertar el enlace del video breve donde se explica el instrumento de medición, el cálculo del índice y los hallazgos obtenidos.
+				</p>
+			</div>
+			<span class="inline-flex items-center px-3 py-1.5 rounded-md bg-white border border-neutral-200 text-xs font-medium text-neutral-500 shrink-0">
+				Enlace de video pendiente
+			</span>
+		</div>
+	</div>
+</section>
