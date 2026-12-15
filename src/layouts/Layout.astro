@@ -4,12 +4,16 @@ import '../styles/global.css';
 interface Props {
 	title?: string;
 	description?: string;
+	maxWidth?: string;
 }
 
 const {
 	title = 'Caso de estudio: aplicando CMMI y DMM a la empresa FerZur S.A.C.',
 	description = 'Estudio de reingeniería de procesos y madurez de datos para la gestión de pedidos y corte de melamina (CMMI & DMM)',
+	maxWidth = 'max-w-3xl',
 } = Astro.props;
+
+const isInstrumento = Astro.url.pathname.startsWith('/instrumento');
 ---
 
 <!doctype html>
@@ -28,17 +32,28 @@ const {
 
 		<!-- Minimal Header -->
 		<header class="border-b border-neutral-200 bg-white/90 backdrop-blur sticky top-0 z-40">
-			<div class="max-w-3xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
-				<div class="flex items-center gap-2 text-xs font-medium text-neutral-600">
-					<span class="font-bold text-neutral-900">CMMI & DMM</span>
-					<span class="text-neutral-300">/</span>
+			<div class={`${maxWidth} mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3`}>
+				<a href="/" class="flex items-center gap-2 text-xs font-medium text-neutral-600 hover:text-neutral-950 transition-colors min-w-0">
+					<span class="font-bold text-neutral-900 shrink-0">CMMI & DMM</span>
+					<span class="text-neutral-300 shrink-0">/</span>
 					<span class="text-neutral-600 truncate">FerZur S.A.C.</span>
-				</div>
+				</a>
 
-				<nav class="flex items-center gap-4 text-xs">
-					<a href="#sec-8" class="text-neutral-600 hover:text-neutral-950 transition-colors">BPMN As-Is</a>
-					<a href="#sec-12" class="text-neutral-600 hover:text-neutral-950 transition-colors">BPMN To-Be</a>
-					<a href="#sec-evidencias" class="text-neutral-800 font-medium hover:text-neutral-950 underline underline-offset-4 decoration-neutral-300">Evidencias</a>
+				<nav class="flex items-center gap-3 sm:gap-4 text-xs shrink-0">
+					<a href="/#sec-8" class="hidden sm:inline text-neutral-600 hover:text-neutral-950 transition-colors">BPMN As-Is</a>
+					<a href="/#sec-12" class="hidden sm:inline text-neutral-600 hover:text-neutral-950 transition-colors">BPMN To-Be</a>
+					<a href="/#sec-evidencias" class="text-neutral-800 font-medium hover:text-neutral-950 underline underline-offset-4 decoration-neutral-300">Evidencias</a>
+					<a
+						href="/instrumento"
+						aria-current={isInstrumento ? 'page' : undefined}
+						class={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors ${
+							isInstrumento
+								? 'bg-neutral-200 text-neutral-950 border border-neutral-300'
+								: 'bg-neutral-900 text-white hover:bg-neutral-800'
+						}`}
+					>
+						<span>Instrumento</span>
+					</a>
 				</nav>
 			</div>
 		</header>
@@ -48,7 +63,7 @@ const {
 
 		<!-- Minimal Footer -->
 		<footer class="border-t border-neutral-200 bg-white py-8 mt-16 text-xs text-neutral-500">
-			<div class="max-w-3xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+			<div class={`${maxWidth} mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2`}>
 				<span>Caso de Estudio: FerZur S.A.C.</span>
 				<span> Integrantes
 					<li>Oliver Cusihuaman</li> 
